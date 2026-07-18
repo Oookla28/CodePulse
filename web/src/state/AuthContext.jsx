@@ -1,35 +1,33 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-import { api, session } from "../services/api.js";
+import { api } from "../services/api.js";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(Boolean(session.getToken()));
+  const [loading, setLoading] = useState(true);
 
-  const logout = useCallback(() => {
-    session.setToken("");
+  const logout = useCallback(async () => {
+    await api.logout();
     setUser(null);
   }, []);
 
   useEffect(() => {
-    const expire = () => setUser(null);
-    window.addEventListener("acm:session-expired", expire);
-    if (session.getToken()) {
-      api.me().then(setUser).catch(logout).finally(() => setLoading(false));
-    }
-    return () => window.removeEventListener("acm:session-expired", expire);
-  }, [logout]);
+    let active = true;
+    api.getSessionUser().then((value) => { if (active) setUser(value); }).catch(() => { if (active) setUser(null); }).finally(() => { if (active) setLoading(false); });
+    const unsubscribe = api.subscribeAuth((value) => { if (active) { setUser(value); setLoading(false); } });
+    return () => { active = false; unsubscribe?.(); };
+  }, []);
 
   const authenticate = useCallback(async (mode, values) => {
     const result = mode === "register" ? await api.register(values) : await api.login(values);
-    session.setToken(result.token);
-    setUser(result.user);
+    if (result) setUser(result);
+    return result;
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, authenticate, logout }}>
+    <AuthContext.Provider value={{ user, setUser, loading, authenticate, logout, cloudConfigured: api.cloudConfigured }}>
       {children}
     </AuthContext.Provider>
   );
@@ -40,4 +38,3 @@ export function useAuth() {
   if (!value) throw new Error("useAuth must be used inside AuthProvider");
   return value;
 }
-

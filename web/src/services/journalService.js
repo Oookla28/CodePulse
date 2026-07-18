@@ -1,116 +1,83 @@
-import { session } from "./api.core.js";
+import { requireSupabase } from "./supabaseClient.js";
 
-const DATABASE_KEY = "codepulse_static_database_v3";
-
-function readDatabase() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(DATABASE_KEY) || "{}");
-    return { ...stored, users: Array.isArray(stored.users) ? stored.users : [], journals: Array.isArray(stored.journals) ? stored.journals : [] };
-  } catch {
-    return { users: [], journals: [] };
-  }
-}
-
-function writeDatabase(database) {
-  localStorage.setItem(DATABASE_KEY, JSON.stringify(database));
-}
-
-function activeUser(database) {
-  const token = session.getToken();
-  const userId = token.startsWith("local:") ? token.slice(6) : "";
-  const user = database.users.find((item) => item.id === userId);
-  if (!user) throw new Error("登录已过期，请重新登录");
-  return user;
+async function activeUser() {
+  const { data, error } = await requireSupabase().auth.getUser();
+  if (error || !data.user) throw new Error("登录已过期，请重新登录");
+  return data.user;
 }
 
 function cleanText(value, maximum) {
   return String(value || "").trim().slice(0, maximum);
 }
 
-function makeId() {
-  return globalThis.crypto?.randomUUID?.() || `journal-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function serializeJournal(journal, database, viewerId) {
-  const author = database.users.find((user) => user.id === journal.authorId);
-  if (!author) return null;
-  const validUserIds = new Set(database.users.map((user) => user.id));
-  const likes = [...new Set(Array.isArray(journal.likes) ? journal.likes.filter((id) => validUserIds.has(id)) : [])];
-  return {
-    id: journal.id,
-    title: journal.title,
-    content: journal.content,
-    tags: Array.isArray(journal.tags) ? journal.tags : [],
-    createdAt: journal.createdAt,
-    updatedAt: journal.updatedAt,
-    author: { id: author.id, username: author.username, avatar: author.avatar || "", cfHandle: author.cf_handle || "" },
-    isMine: author.id === viewerId,
-    liked: likes.includes(viewerId),
-    likeCount: likes.length,
-  };
-}
-
 function normalizeDraft(values) {
-  const title = cleanText(values.title, 80);
-  const content = cleanText(values.content, 20000);
+  const title = cleanText(values.title, 160);
+  const content = cleanText(values.content, 100000);
   const tags = [...new Set(String(values.tags || "").split(/[,，]/).map((tag) => cleanText(tag, 16)).filter(Boolean))].slice(0, 5);
   if (!title) throw new Error("请填写日志标题");
   if (content.length < 10) throw new Error("经验内容至少需要 10 个字符");
-  return { title, content, tags };
+  return { title, content, tags, visibility: ["public", "friends", "private"].includes(values.visibility) ? values.visibility : "public" };
+}
+
+async function serialize(rows, viewerId) {
+  const client = requireSupabase(); const list = Array.isArray(rows) ? rows : [rows];
+  const authorIds = [...new Set(list.map((item) => item.user_id))]; const journalIds = list.map((item) => item.id);
+  const [{ data: profiles, error: profileError }, { data: likes, error: likeError }] = await Promise.all([
+    authorIds.length ? client.from("profiles").select("id,username,avatar_url,cf_handle").in("id", authorIds) : { data: [] },
+    journalIds.length ? client.from("journal_likes").select("journal_id,user_id").in("journal_id", journalIds) : { data: [] },
+  ]);
+  if (profileError || likeError) throw profileError || likeError;
+  const profileMap = new Map((profiles || []).map((item) => [item.id, item]));
+  return list.map((journal) => {
+    const author = profileMap.get(journal.user_id); const journalLikes = (likes || []).filter((item) => item.journal_id === journal.id);
+    return {
+      id: journal.id, title: journal.title, content: journal.content, tags: journal.tags || [],
+      createdAt: journal.created_at, updatedAt: journal.updated_at, visibility: journal.visibility,
+      author: { id: journal.user_id, username: author?.username || "已注销用户", avatar: author?.avatar_url || "", cfHandle: author?.cf_handle || "" },
+      isMine: journal.user_id === viewerId, liked: journalLikes.some((item) => item.user_id === viewerId), likeCount: journalLikes.length,
+    };
+  });
 }
 
 export const journalService = {
   async list() {
-    const database = readDatabase();
-    const viewer = activeUser(database);
-    return database.journals
-      .map((journal) => serializeJournal(journal, database, viewer.id))
-      .filter(Boolean)
-      .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+    const user = await activeUser();
+    const { data, error } = await requireSupabase().from("journals").select("*").order("updated_at", { ascending: false });
+    if (error) throw error;
+    return serialize(data || [], user.id);
   },
 
   async create(values) {
-    const database = readDatabase();
-    const user = activeUser(database);
-    const draft = normalizeDraft(values);
-    const now = new Date().toISOString();
-    const journal = { id: makeId(), authorId: user.id, ...draft, likes: [], createdAt: now, updatedAt: now };
-    database.journals = [...database.journals, journal];
-    writeDatabase(database);
-    return serializeJournal(journal, database, user.id);
+    const user = await activeUser();
+    const { data, error } = await requireSupabase().from("journals").insert({ user_id: user.id, ...normalizeDraft(values) }).select("*").single();
+    if (error) throw error;
+    return (await serialize(data, user.id))[0];
   },
 
   async update(id, values) {
-    const database = readDatabase();
-    const user = activeUser(database);
-    const journal = database.journals.find((item) => item.id === id);
-    if (!journal) throw new Error("这篇日志不存在或已被删除");
-    if (journal.authorId !== user.id) throw new Error("只能编辑自己发布的日志");
-    Object.assign(journal, normalizeDraft(values), { updatedAt: new Date().toISOString() });
-    writeDatabase(database);
-    return serializeJournal(journal, database, user.id);
+    const user = await activeUser();
+    const { data, error } = await requireSupabase().from("journals").update(normalizeDraft(values)).eq("id", id).eq("user_id", user.id).select("*").single();
+    if (error) throw error;
+    return (await serialize(data, user.id))[0];
   },
 
   async remove(id) {
-    const database = readDatabase();
-    const user = activeUser(database);
-    const journal = database.journals.find((item) => item.id === id);
-    if (!journal) throw new Error("这篇日志不存在或已被删除");
-    if (journal.authorId !== user.id) throw new Error("只能删除自己发布的日志");
-    database.journals = database.journals.filter((item) => item.id !== id);
-    writeDatabase(database);
+    const user = await activeUser();
+    const { error } = await requireSupabase().from("journals").delete().eq("id", id).eq("user_id", user.id);
+    if (error) throw error;
     return { ok: true };
   },
 
   async toggleLike(id) {
-    const database = readDatabase();
-    const user = activeUser(database);
-    const journal = database.journals.find((item) => item.id === id);
-    if (!journal || !database.users.some((item) => item.id === journal.authorId)) throw new Error("这篇日志不存在或作者账号无效");
-    const likes = new Set(Array.isArray(journal.likes) ? journal.likes : []);
-    likes.has(user.id) ? likes.delete(user.id) : likes.add(user.id);
-    journal.likes = [...likes];
-    writeDatabase(database);
-    return serializeJournal(journal, database, user.id);
+    const client = requireSupabase(); const user = await activeUser();
+    const { data: existing, error: readError } = await client.from("journal_likes").select("journal_id").eq("journal_id", id).eq("user_id", user.id).maybeSingle();
+    if (readError) throw readError;
+    const query = existing
+      ? client.from("journal_likes").delete().eq("journal_id", id).eq("user_id", user.id)
+      : client.from("journal_likes").insert({ journal_id: id, user_id: user.id });
+    const { error } = await query; if (error) throw error;
+    const { data: journal, error: journalError } = await client.from("journals").select("*").eq("id", id).single();
+    if (journalError) throw journalError;
+    return (await serialize(journal, user.id))[0];
   },
 };
