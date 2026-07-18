@@ -38,10 +38,11 @@ export function normalizeMarkdown(input) {
 async function deepSeekChat(system, prompt) {
   const settings = getAccountAiSettings();
   if (!settings.apiKey) throw new Error("请先填写并保存 DeepSeek API Key");
+  const apiModel = settings.model === "deepseek-v4-pro" ? "deepseek-reasoner" : "deepseek-chat";
   const response = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${settings.apiKey}` },
-    body: JSON.stringify({ model: settings.model, messages: [{ role: "system", content: system }, { role: "user", content: prompt }], stream: false }),
+    body: JSON.stringify({ model: apiModel, messages: [{ role: "system", content: system }, { role: "user", content: prompt }], stream: false }),
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload?.error?.message || `DeepSeek 请求失败（${response.status}）`);

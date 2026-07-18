@@ -15,7 +15,7 @@ export default function AiConfigBar() {
   return (
     <section className="ai-config-bar">
       <div className="ai-config-title"><span><KeyRound size={16} /></span><div><h3>DeepSeek 配置</h3><p>API Key 仅保存在当前设备，不上传云端</p></div></div>
-      <label><span>模型</span><select value={config.model} onChange={(event) => setConfig({ ...config, model: event.target.value })}><option value="deepseek-chat">DeepSeek Chat</option><option value="deepseek-reasoner">DeepSeek Reasoner</option></select></label>
+      <label><span>模型</span><select value={config.model} onChange={(event) => setConfig({ ...config, model: event.target.value })}><option value="deepseek-v4-flash">V4 Flash · 快速</option><option value="deepseek-v4-pro">V4 Pro · 强力</option></select></label>
       <label className="config-key"><span>API Key</span><div><input type={showKey ? "text" : "password"} value={config.apiKey} onChange={(event) => setConfig({ ...config, apiKey: event.target.value })} placeholder="sk-..." autoComplete="off" /><button onClick={() => setShowKey((value) => !value)} aria-label="显示或隐藏 API Key">{showKey ? <EyeOff size={14} /> : <Eye size={14} />}</button></div></label>
       <button className="secondary-button config-save" onClick={save}><Save size={14} />{saved ? "已保存" : "保存到本设备"}</button>
       <a href="https://platform.deepseek.com/usage" target="_blank" rel="noreferrer">没有 API Key？点击申请 <ExternalLink size={12} /></a>
