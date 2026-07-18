@@ -13,52 +13,113 @@
 
 </div>
 
-React + FastAPI + SQLite 的 ACM 训练工作区，包含代码模板、DeepSeek 题面翻译、Codeforces 数据看板、智能推荐、训练周报和账号设置。
+## 功能
 
-## 本地启动
+- 算法代码模板、自定义模板与收藏
+- DeepSeek 题干翻译与启发式解题
+- GFM、KaTeX、表格和代码块预览
+- Codeforces 热力图、Tag 能力与练题推荐
+- 训练周报、同水平选手及好友差距分析
+- Markdown 训练日志、搜索、标签和点赞
+- 用户头像、改名、修改密码、关注与好友
+- 浅色/深色主题左右切换并自动记忆
+- 桌面端与移动端响应式布局
 
-```powershell
-Copy-Item .env.example .env
-# 编辑 .env，填写新的 DEEPSEEK_API_KEY 与随机 JWT_SECRET
+> LLM 能力有限，分析内容仅供参考。请自行验证算法、复杂度、边界条件与代码正确性。
 
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+## GitHub Pages 部署
 
-Set-Location web
-npm install
-npm run build
-Set-Location ..
+仓库已经配置自动部署工作流：
 
-.\.venv\Scripts\python.exe server.py
+```text
+.github/workflows/deploy-pages.yml
 ```
 
-打开 `http://localhost:8080`。开发前端时可另开终端运行 `cd web; npm run dev`，Vite 会把 `/api` 代理到 `8080`。
+推送到 `main` 后，GitHub Actions 会安装依赖、执行 Vite 生产构建并发布网站。
 
-## 配置
+1. 打开仓库 **Settings → Pages**。
+2. 将 **Build and deployment → Source** 设置为 **GitHub Actions**。
+3. 打开 **Actions**，等待 `Deploy CodePulse to GitHub Pages` 完成。
+4. 从 Actions 或 Deployments 打开网站。
 
-服务端从根目录 `.env` 读取配置：
+默认访问地址：
 
-- `DEEPSEEK_API_KEY`：DeepSeek Key，仅供后端使用。
-- `DEEPSEEK_MODEL`：默认 `deepseek-chat`。
-- `JWT_SECRET`：生产环境必须改为至少 32 字符的随机值。
-- `DATABASE_PATH`：SQLite 数据库路径。
-- `CORS_ORIGINS`：前后端分离部署时允许的前端来源，逗号分隔。
+```text
+https://你的GitHub用户名.github.io/仓库名/
+```
 
-前端分离部署时，在构建环境设置 `VITE_API_BASE=https://你的后端域名`，再执行 `npm run build`。入口文件是 `web/index.html`，生产产物是 `dist/index.html` 与 `dist/assets/*`。
+## 上传项目
 
-## 数据说明
-
-- Codeforces 同步使用公开 `user.status` 接口，只保存 `OK` 提交，并按 `contestId + index` 去重。
-- 牛客目前保存账号并提供训练站快捷入口，不抓取非公开数据。
-- DeepSeek Key、JWT Secret、数据库、依赖目录与构建产物都已加入忽略规则。
-
-## 验证
+不要上传 `web/node_modules` 或 `dist`。GitHub Actions 会自动安装依赖并生成构建产物。
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.test_api -v
+cd C:\Users\lenovo\Documents\CodePulse
+
+git add web .github .gitignore README.md
+git commit -m "release: publish CodePulse"
+
+git remote add origin https://github.com/你的用户名/你的仓库名.git
+git push -u origin main
+```
+
+如果已经存在 `origin`：
+
+```powershell
+git remote set-url origin https://github.com/你的用户名/你的仓库名.git
+git push -u origin main
+```
+
+## 本地运行
+
+需要 Node.js 20 或更高版本。
+
+```powershell
 cd web
+npm install
+npm run dev
+```
+
+生产构建：
+
+```powershell
+cd web
+npm ci
 npm run build
 ```
+
+构建结果位于项目根目录的 `dist/`。
+
+## DeepSeek 配置
+
+用户可以在翻译、AI 解题或账号设置中选择模型并填写自己的 API Key。
+
+[前往 DeepSeek 开放平台申请 API Key](https://platform.deepseek.com/usage)
+
+API Key 按当前账号保存在浏览器中，不会进入 GitHub 仓库或构建产物。请勿在公共设备保存 Key；公开过的 Key 应立即撤销并重新生成。
+
+## Markdown 与数学公式
+
+项目使用以下渲染组件：
+
+- React Markdown
+- Remark GFM
+- Remark Math
+- Rehype KaTeX
+- KaTeX
+
+支持 `$...$`、`$$...$$`、`\(...\)`、`\[...\]`、表格、列表、引用和代码块。从题目网页粘贴时会优先读取剪贴板富文本，尽可能保留上下标、段落和样例结构。
+
+## 主题
+
+侧边栏底部提供左右滑动的外观开关：
+
+- 左侧：浅色模式
+- 右侧：深色模式
+- 选择保存在浏览器中
+- 移动端开关固定在页面右上角
+
+深色主题覆盖工作区、卡片、表单、弹窗、Markdown、KaTeX、代码块和训练日志。
+
 ## 项目结构
 
 ```text
@@ -97,3 +158,13 @@ GitHub Pages 不提供数据库。当前版本的数据保存在浏览器 `local
 - Remark Math / Rehype KaTeX / KaTeX
 - 原生 CSS
 - GitHub Actions / GitHub Pages
+
+## 安全说明
+
+- 不要将 API Key 写入源码或提交记录
+- 浏览器本地存储可被同源脚本和开发者工具读取
+- 静态账号适合个人部署与演示，不等同于生产级身份认证
+
+---
+
+<div align="center">CodePulse · Keep training.</div>
