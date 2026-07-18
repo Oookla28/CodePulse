@@ -27,9 +27,9 @@ export default function SettingsModalCloud({ onClose }) {
   });
   const [ai, setAi] = useState(() => {
     const saved = api.getAiSettings();
-    const model = ["deepseek-chat", "deepseek-reasoner"].includes(saved.model)
+    const model = ["deepseek-v4-flash", "deepseek-v4-pro"].includes(saved.model)
       ? saved.model
-      : "deepseek-chat";
+      : "deepseek-v4-flash";
     return { ...saved, model };
   });
   const [passwords, setPasswords] = useState({ new_password: "", confirm: "" });
@@ -162,7 +162,7 @@ export default function SettingsModalCloud({ onClose }) {
 
       {tab === "ai" && <div className="settings-panel">
         <div className="privacy-note"><ShieldCheck size={16} /><p><b>仅保存在当前设备</b><br />API Key 不会上传到账号、Supabase 或 GitHub，也不会随账号同步。</p></div>
-        <label className="field"><span>DeepSeek 模型</span><select value={ai.model} onChange={(event) => setAi({ ...ai, model: event.target.value })}><option value="deepseek-chat">DeepSeek Chat</option><option value="deepseek-reasoner">DeepSeek Reasoner</option></select></label>
+        <label className="field"><span>DeepSeek 模型</span><select value={ai.model} onChange={(event) => setAi({ ...ai, model: event.target.value })}><option value="deepseek-v4-flash">V4 Flash · 快速</option><option value="deepseek-v4-pro">V4 Pro · 强力</option></select></label>
         <label className="field"><span>API Key</span><div className="secret-input"><input type={showKey ? "text" : "password"} value={ai.apiKey} onChange={(event) => setAi({ ...ai, apiKey: event.target.value })} placeholder="sk-..." autoComplete="off" /><button type="button" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? "隐藏 API Key" : "显示 API Key"}>{showKey ? <EyeOff size={15} /> : <Eye size={15} />}</button></div></label>
         <a className="apply-key-link" href="https://platform.deepseek.com/usage" target="_blank" rel="noreferrer">没有 API Key？点击申请 <ExternalLink size={13} /></a>
         <button className="primary-button" onClick={saveAi} disabled={busy}><Save size={15} />保存到本设备</button>

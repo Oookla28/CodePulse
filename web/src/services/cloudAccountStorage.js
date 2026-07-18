@@ -1,6 +1,6 @@
 const AI_SETTINGS_KEY = "codepulse_device_ai_settings_v1";
 const ACTIVE_ACCOUNT_KEY = "codepulse_active_cloud_account";
-const DEFAULT_AI = { model: "deepseek-chat", apiKey: "" };
+const DEFAULT_AI = { model: "deepseek-v4-flash", apiKey: "" };
 
 export function setActiveAccount(userId = "") {
   if (userId) localStorage.setItem(ACTIVE_ACCOUNT_KEY, userId);
@@ -18,7 +18,7 @@ function readAllSettings() {
 
 function normalizeSettings(settings = {}) {
   return {
-    model: ["deepseek-chat", "deepseek-reasoner"].includes(settings.model) ? settings.model : DEFAULT_AI.model,
+    model: ["deepseek-v4-flash", "deepseek-v4-pro"].includes(settings.model) ? settings.model : DEFAULT_AI.model,
     apiKey: String(settings.apiKey || "").trim(),
   };
 }
