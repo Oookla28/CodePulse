@@ -1,0 +1,4 @@
+.main-nav + .theme-control { margin-top: auto; }
+.profile-bio { display: none !important; height: 0 !important; }
+.profile-card h2 { margin-bottom: 10px; }
+@media (max-width: 580px) { .main-nav + .theme-control { margin: 0; } }

@@ -1,0 +1,94 @@
+.markdown-preview {
+  min-width: 0;
+  color: #3f4850;
+  font-size: 13px;
+  line-height: 1.82;
+  overflow-wrap: anywhere;
+}
+.markdown-preview > :first-child { margin-top: 0; }
+.markdown-preview > :last-child { margin-bottom: 0; }
+.markdown-preview p { margin: 0 0 .9em; }
+.markdown-preview h1, .markdown-preview h2, .markdown-preview h3,
+.markdown-preview h4, .markdown-preview h5, .markdown-preview h6 {
+  margin: 1.35em 0 .58em; color: #1d1d1f; font-weight: 650;
+  line-height: 1.35; letter-spacing: -.012em;
+}
+.markdown-preview h1 { padding-bottom: .38em; border-bottom: 1px solid #eaeaea; font-size: 1.65em; }
+.markdown-preview h2 { padding-bottom: .3em; border-bottom: 1px solid #eeeeee; font-size: 1.38em; }
+.markdown-preview h3 { font-size: 1.18em; }
+.markdown-preview h4 { font-size: 1.05em; }
+.markdown-preview ul, .markdown-preview ol { margin: .35em 0 1em; padding-left: 1.8em; }
+.markdown-preview li { margin: .24em 0; padding-left: .12em; }
+.markdown-preview li > p { margin: .18em 0; }
+.markdown-preview li::marker { color: #8b969e; }
+.markdown-preview ul.contains-task-list { padding-left: .3em; list-style: none; }
+.markdown-preview .task-list-item { display: flex; align-items: flex-start; gap: .5em; }
+.markdown-preview .task-list-item input { margin-top: .46em; accent-color: #4bb7c9; }
+.markdown-preview blockquote {
+  margin: 1em 0; padding: .72em 1em; border-left: 3px solid #91d0dc;
+  border-radius: 0 8px 8px 0; background: #f5fafb; color: #5c6870;
+}
+.markdown-preview blockquote > :last-child { margin-bottom: 0; }
+.markdown-preview hr { margin: 1.7em 0; border: 0; border-top: 1px solid #eaeaea; }
+.markdown-preview a { color: #2999b3; text-decoration: none; }
+.markdown-preview a:hover { text-decoration: underline; }
+.markdown-preview img { max-width: 100%; height: auto; border-radius: 9px; }
+.markdown-preview :not(pre) > code {
+  padding: .15em .38em; border: 1px solid #dcecef; border-radius: 5px;
+  background: #f3f8f9; color: #236f81;
+  font: .9em/1.5 "Cascadia Code", Consolas, monospace; white-space: break-spaces;
+}
+.markdown-preview .md-code-block {
+  margin: 1.05em 0; overflow: hidden; border: 1px solid #e1e6e7;
+  border-radius: 10px; background: #f7f9f9;
+}
+.markdown-preview .md-code-toolbar {
+  min-height: 34px; padding: 0 9px 0 12px; display: flex; align-items: center;
+  justify-content: space-between; border-bottom: 1px solid #e5e9ea;
+  background: #fbfcfc; color: #889198;
+  font: 10px/1 "Cascadia Code", Consolas, monospace; text-transform: lowercase;
+}
+.markdown-preview .md-code-toolbar button {
+  min-height: 25px; padding: 0 7px; display: inline-flex; align-items: center; gap: 4px;
+  border: 0; border-radius: 6px; background: transparent; color: #758087;
+  font: 10px/1 system-ui, sans-serif; cursor: pointer;
+}
+.markdown-preview .md-code-toolbar button:hover { background: #eef5f6; color: #2999b3; }
+.markdown-preview .md-code-block pre {
+  margin: 0; padding: 14px 16px; overflow: auto; border: 0; border-radius: 0;
+  background: transparent; color: #344047;
+  font: 11.5px/1.72 "Cascadia Code", Consolas, monospace; tab-size: 2;
+}
+.markdown-preview .md-code-block pre code {
+  padding: 0; border: 0; background: transparent; color: inherit;
+  font: inherit; white-space: pre; overflow-wrap: normal;
+}
+.markdown-preview .md-table-wrap {
+  margin: 1.05em 0; overflow-x: auto; border: 1px solid #e2e7e8;
+  border-radius: 9px; outline: none;
+}
+.markdown-preview .md-table-wrap:focus-visible { box-shadow: 0 0 0 3px rgba(75, 183, 201, .14); }
+.markdown-preview table { width: 100%; min-width: 420px; border-collapse: collapse; font-size: .94em; }
+.markdown-preview th, .markdown-preview td {
+  padding: .65em .85em; border-right: 1px solid #e7ebec; border-bottom: 1px solid #e7ebec;
+  text-align: left; vertical-align: top;
+}
+.markdown-preview th { background: #f7f9f9; color: #30383e; font-weight: 650; }
+.markdown-preview th:last-child, .markdown-preview td:last-child { border-right: 0; }
+.markdown-preview tr:last-child td { border-bottom: 0; }
+.markdown-preview .katex { color: #25343b; font-size: 1.08em; text-rendering: auto; }
+.markdown-preview .katex-display {
+  margin: 1.15em 0; padding: .72em .5em; overflow-x: auto; overflow-y: hidden;
+  border: 1px solid #e1eef0; border-radius: 9px; background: #f8fbfb;
+  text-align: center; scrollbar-width: thin;
+}
+.markdown-preview .katex-display > .katex { min-width: max-content; }
+.markdown-preview .katex-error {
+  padding: .08em .25em; border-bottom: 1px dashed #d68b8b;
+  color: #a65757 !important; font-family: "Cascadia Code", Consolas, monospace; font-size: .92em;
+}
+@media (max-width: 680px) {
+  .markdown-preview { font-size: 12.5px; line-height: 1.75; }
+  .markdown-preview .katex-display { padding-inline: .2em; text-align: left; }
+  .markdown-preview .md-code-block pre { padding: 12px 13px; }
+}

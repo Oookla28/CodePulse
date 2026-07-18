@@ -1,0 +1,8 @@
+.primary-action { min-height: 36px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid #2993c5; border-radius: 9px; color: white; background: #319fd2; box-shadow: 0 5px 14px rgba(49, 159, 210, .16); font-size: 12px; font-weight: 600; transition: .17s ease; }
+.primary-action:hover { background: #258fc1; transform: translateY(-1px); }.primary-action:disabled { opacity: .58; cursor: wait; }
+.button-spinner { width: 13px; height: 13px; border: 2px solid rgba(255, 255, 255, .45); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
+.markdown-preview .katex-display { max-width: 100%; margin: 1.15em 0; padding: 12px 10px; overflow-x: auto; overflow-y: hidden; border: 1px solid #e2edf0; border-radius: 9px; background: #f8fbfc; }
+.markdown-preview .katex { color: #34464e; font-size: 1.03em; }.markdown-preview .katex-display > .katex { min-width: max-content; }
+.markdown-preview > :first-child { margin-top: 0; }.markdown-preview > :last-child { margin-bottom: 0; }
+.account-saved-note { display: inline-flex; align-items: center; gap: 5px; color: var(--mint); font-size: 9px; }
+@media (max-width: 580px) { .journal-header .primary-action { min-width: 90px; }.markdown-preview .katex-display { padding-inline: 7px; } }
