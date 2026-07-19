@@ -42,9 +42,12 @@
 [data-theme="dark"] .theme-control { background: #191d21; }
 
 [data-theme="dark"] :is(.surface, .metric-card, .weekly-summary article, .profile-card, .my-profile-card, .translation-workspace, .translation-pane, .solver-pane, .journal-card, .journal-composer, .modal, .binding-card, .recommendations a, .coach-card, .gap-card, .avatar-editor, .auth-form-side, .code-viewer) { border-color: var(--line); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+[data-theme="dark"] .pta-invite-row { border-color: var(--line); background: #181d20; }
+[data-theme="dark"] .pta-invite-row button { border-color: var(--line); background: #20252a; }
+
 [data-theme="dark"] :is(.translation-pane > header, .translation-pane > footer, .solver-pane > header, .solver-pane > footer, .code-header, .settings-footer, .md-code-toolbar) { border-color: var(--line) !important; background: #1a1e22 !important; }
 [data-theme="dark"] :is(.result-pane, .translation-output, .translation-source-content, .solver-pane.result, .solver-result, .solver-editor, .code-area, .journal-draft-preview, .journal-empty) { background: #15191c; }
-[data-theme="dark"] :is(.translation-pane textarea, .solver-editor textarea, .journal-content-input, .journal-title-input, .journal-tags-input, .field input, .field textarea, .field select, .ai-config-bar input, .ai-config-bar select, .secret-input, .search-box, .binding-controls > div, .manual-record input, .manual-record select) { border-color: var(--line); background: #1c2024; color: var(--text); }
+[data-theme="dark"] :is(.translation-pane textarea, .solver-editor textarea, .journal-content-input, .journal-title-input, .journal-tags-input, .field input, .field textarea, .field select, .ai-config-bar input, .ai-config-bar select, .secret-input, .search-box, .binding-controls > div, .manual-record input, .manual-record select, .pta-invite-row input) { border-color: var(--line); background: #1c2024; color: var(--text); }
 [data-theme="dark"] :is(.translation-pane textarea, .solver-editor textarea, .journal-content-input, .code-area pre) { color: #cbd2d9; }
 [data-theme="dark"] :is(.secondary-button, .icon-button, .pane-action, .friend-button, .filter-row button, .config-key > div, .translation-empty > span) { border-color: var(--line) !important; background: #20252a !important; color: var(--text-2) !important; }
 [data-theme="dark"] :is(.segmented, .view-tabs, .settings-tabs, .profile-level) { background: #20252a; }
