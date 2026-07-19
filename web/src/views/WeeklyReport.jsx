@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, BarChart3, Calendar, Minus, Sparkles, Target, TrendingDown, TrendingUp, UserRoundCheck, Users } from "lucide-react";
 
+import MarkdownPreview from "../components/MarkdownPreview.jsx";
 import { api } from "../services/api.js";
 
 const shiftWeek = (iso, days) => { const value = new Date(`${iso}T00:00:00`); value.setDate(value.getDate() + days); return value.toISOString().slice(0, 10); };
@@ -38,7 +39,7 @@ export default function WeeklyReport() {
       <section className="weekly-grid">
         <article className="surface tag-distribution"><div className="surface-head"><div><span className="surface-icon blue"><BarChart3 size={16} /></span><div><h2>Tag 分布</h2><p>一道题可能计入多个 Tag</p></div></div></div>{tagEntries.length ? <div className="tag-bars">{tagEntries.map(([tag, count]) => <div key={tag}><div><span>{tag}</span><small>{count}</small></div><i><b style={{ width: `${count / maxTag * 100}%` }} /></i></div>)}</div> : <p className="muted center">本周尚无 Accepted 记录</p>}</article>
         <article className="surface week-comparison"><div className="surface-head"><div><span className="surface-icon mint"><TrendingUp size={16} /></span><div><h2>相比上周</h2><p>各知识域题量变化</p></div></div></div><div className="comparison-list">{Object.entries(report.tag_diff).map(([tag, value]) => <div key={tag}><span>{tag}</span><b className={value > 0 ? "positive" : value < 0 ? "negative" : "muted"}>{value > 0 ? "+" : ""}{value}</b></div>)}{!Object.keys(report.tag_diff).length && <p className="muted center">暂无可比较数据</p>}</div></article>
-        <article className="coach-card"><header><span><Sparkles size={17} /></span><div><h2>AI 教练点评</h2><p>包含同水平选手与好友差距；数据不足时不会编造</p></div></header>{report.ai_summary ? <div className="coach-text">{report.ai_summary}</div> : <div className="coach-empty"><p>点击右上角生成亮点、薄弱项、两类差距和下周三条行动建议。</p><button className="secondary-button" onClick={generate} disabled={busy}><Sparkles size={15} />生成点评</button></div>}</article>
+        <article className="coach-card"><header><span><Sparkles size={17} /></span><div><h2>AI 教练点评</h2><p>包含同水平选手与好友差距；数据不足时不会编造</p></div></header>{report.ai_summary ? <div className="coach-text">{report.ai_reasoning && <details className="reasoning-panel"><summary><Sparkles size={14} />查看模型推理过程</summary><MarkdownPreview content={report.ai_reasoning} /></details>}<MarkdownPreview content={report.ai_summary} /></div> : <div className="coach-empty"><p>点击右上角生成亮点、薄弱项、两类差距和下周三条行动建议。</p><button className="secondary-button" onClick={generate} disabled={busy}><Sparkles size={15} />生成点评</button></div>}</article>
       </section>
     </div>
   );

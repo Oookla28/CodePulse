@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Braces, Cloud, MailCheck } from "lucide-react";
 
 import { useAuth } from "../state/AuthContext.jsx";
@@ -8,6 +8,13 @@ export default function AuthScreen() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [busy, setBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (!cooldown) return undefined;
+    const timer = window.setInterval(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown > 0]);
 
   const submit = async (event) => {
     event.preventDefault(); setError(""); setNotice(""); setBusy(true);
@@ -17,7 +24,10 @@ export default function AuthScreen() {
         setNotice("注册成功。请打开验证邮件确认邮箱，然后返回登录。");
         setMode("login");
       }
-    } catch (err) { setError(err.message); }
+    } catch (err) {
+      setError(err.message);
+      if (/频繁|rate limit/i.test(err.message)) setCooldown(60);
+    }
     finally { setBusy(false); }
   };
 
@@ -38,7 +48,7 @@ export default function AuthScreen() {
           {mode === "register" && <label className="field"><span>用户名</span><input autoComplete="username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} placeholder="3-24 位字母、数字或下划线" required /></label>}
           <label className="field"><span>邮箱</span><input type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="name@example.com" required /></label>
           <label className="field"><span>密码</span><input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} placeholder="至少 8 位" required /></label>
-          <button className="primary-button auth-submit" disabled={busy || !cloudConfigured}>{busy ? "请稍候..." : mode === "login" ? "进入工作台" : "创建云端账号"}<ArrowRight size={16} /></button>
+          <button className="primary-button auth-submit" disabled={busy || !cloudConfigured || cooldown > 0}>{busy ? "请稍候..." : cooldown > 0 ? "请 " + cooldown + " 秒后再试" : mode === "login" ? "进入工作台" : "创建云端账号"}<ArrowRight size={16} /></button>
         </form>
       </section>
     </main>

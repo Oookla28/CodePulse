@@ -10,8 +10,18 @@ CodePulse 使用 GitHub Pages 托管 React/Vite 前端，使用 Supabase Auth、
 
 1. [`supabase/migrations/202607180001_cloud_accounts.sql`](supabase/migrations/202607180001_cloud_accounts.sql)
 2. [`supabase/migrations/202607180002_cloud_fixes.sql`](supabase/migrations/202607180002_cloud_fixes.sql)
+3. [`supabase/migrations/202607190003_multiplatform_reasoning_auth.sql`](supabase/migrations/202607190003_multiplatform_reasoning_auth.sql)
 
 迁移会创建用户资料、模板、收藏、CF 提交、周报、AI 工作区、关注、好友请求、日志、点赞、头像 Bucket、唯一用户名约束和全套 RLS 策略。
+
+### 处理 `email rate limit exceeded`
+
+这是 Supabase Auth 的验证邮件发送额度，不是 React 报错。当前前端会先检查用户名、阻止连续重复提交，并将限流错误转换成明确提示。云端还需要二选一：
+
+- 体验阶段：进入 **Authentication → Providers → Email**，关闭 **Confirm email**，注册后直接登录且不会发送验证邮件。
+- 正式发布：保留邮箱确认，并在 **Project Settings → Authentication → SMTP Settings** 配置自有 SMTP。
+
+只改前端无法提高 Supabase 的邮件额度。
 
 在 **Authentication → URL Configuration** 中设置：
 
@@ -65,6 +75,21 @@ npm run build
 - 头像保存在 Supabase Storage，其他业务数据保存在 Postgres。
 - 旧浏览器账号首次使用同名云账号登录时，会导入自己的模板、收藏、CF 提交、周报、AI 工作区和日志；不会导入旧密码、好友关系或 DeepSeek Key。
 - DeepSeek API Key 只保存在当前设备，不上传 Supabase。
+- Codeforces 使用官方公开 API 同步；AtCoder 使用 AtCoder Problems 的社区 API 同步最近 26 周 AC 记录。
+- 洛谷、PTA 与牛客保存账号并跳转平台页面，可手动记录 AC；不会抓取登录态、Cookie 或非公开提交数据。
+
+## 创建体验账号
+
+体验账号必须通过 Supabase Admin API 创建，不能把 `service_role` 放进 GitHub Pages。请仅在自己的电脑终端执行：
+
+```powershell
+$env:SUPABASE_URL='https://你的项目.supabase.co'
+$env:SUPABASE_SERVICE_ROLE_KEY='仅在本机临时填写的 service_role'
+node scripts/create-demo-accounts.mjs
+Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY
+```
+
+脚本会创建并打印三个已确认邮箱的共享体验账号。执行完成后立即清除终端环境变量；不要截图、提交或发送 `service_role`。
 
 ## 安全边界
 

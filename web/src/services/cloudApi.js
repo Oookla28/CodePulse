@@ -24,6 +24,8 @@ function cleanPassword(input) {
 
 function friendlyError(error) {
   const message = String(error?.message || error || "请求失败");
+  if (/email rate limit|rate limit.*email|over_email_send_rate_limit/i.test(message)) return new Error("验证邮件发送过于频繁。请稍后再试，或由站点管理员在 Supabase 关闭邮箱确认/配置自有 SMTP");
+  if (/too many requests|rate limit/i.test(message)) return new Error("请求过于频繁，请稍后再试");
   if (/duplicate key|profiles_username_key/i.test(message)) return new Error("用户名已被使用");
   if (/invalid login credentials/i.test(message)) return new Error("邮箱或密码错误");
   if (/email not confirmed/i.test(message)) return new Error("请先打开验证邮件完成邮箱确认");
@@ -41,6 +43,9 @@ function publicUser(profile, email = "") {
     avatar: profile.avatar_url || "",
     cf_handle: profile.cf_handle || "",
     nowcoder_handle: profile.nowcoder_handle || "",
+    atcoder_handle: profile.atcoder_handle || "",
+    luogu_handle: profile.luogu_handle || "",
+    pta_handle: profile.pta_handle || "",
     theme: profile.theme || "light",
     created_at: profile.created_at,
   };
@@ -76,6 +81,7 @@ function solvedRows(rows = []) {
     solved_at: String(row.submitted_at || row.created_at).slice(0, 10),
     tags: row.tags || [],
     rating: row.rating,
+    platform: row.platform || "custom",
   }));
 }
 
@@ -103,6 +109,10 @@ function dashboardFrom(submissions = []) {
     current_streak: streak,
     weekly_average: Math.round(recent.length / 26 * 10) / 10,
     daily: [...perDay].map(([date, count]) => ({ date, count })).sort((a, b) => a.date.localeCompare(b.date)),
+    platforms: Object.entries(recent.reduce((counts, item) => {
+      counts[item.platform] = (counts[item.platform] || 0) + 1;
+      return counts;
+    }, {})).map(([platform, count]) => ({ platform, count })).sort((a, b) => b.count - a.count),
     abilities,
     weakest,
     recommendations: (RECOMMENDATIONS[weakest?.tag] || []).map(([id, title, rating]) => ({ id, title, rating, tag: weakest.tag, url: problemUrl(id) })),
@@ -179,6 +189,9 @@ export const cloudApi = {
   async register(body) {
     const client = requireSupabase();
     const username = cleanUsername(body.username); const email = cleanEmail(body.email); const password = cleanPassword(body.password);
+    const { data: available, error: availabilityError } = await client.rpc("username_available", { candidate: username });
+    if (availabilityError) throw friendlyError(availabilityError);
+    if (!available) throw new Error("用户名已被使用");
     const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectUrl(), data: { username, display_name: username } } });
     if (error) throw friendlyError(error);
     if (!data.session) return null;
@@ -230,6 +243,9 @@ export const cloudApi = {
     const { data, error } = await client.from("profiles").update({
       cf_handle: String(body.cf_handle || "").trim(),
       nowcoder_handle: String(body.nowcoder_handle || "").trim(),
+      atcoder_handle: String(body.atcoder_handle || "").trim(),
+      luogu_handle: String(body.luogu_handle || "").trim(),
+      pta_handle: String(body.pta_handle || "").trim(),
     }).eq("id", user.id).select("*").single();
     if (error) throw friendlyError(error);
     return publicUser(data, user.email || "");
@@ -291,7 +307,7 @@ export const cloudApi = {
     const user = await authUser(); const storedKind = kind === "solver" ? "solution" : kind;
     const { data, error } = await requireSupabase().from("ai_workspaces").select("*").eq("user_id", user.id).eq("kind", storedKind).maybeSingle();
     if (error) throw friendlyError(error);
-    return data ? { source: data.source, result: data.result, language: data.language, history: data.history || [] } : { history: [] };
+    return data ? { source: data.source, result: data.result, reasoning: data.reasoning || "", language: data.language, history: data.history || [] } : { history: [] };
   },
 
   async saveWorkspace(kind, values) {
@@ -304,6 +320,7 @@ export const cloudApi = {
       : (existing?.history || []);
     const { error } = await client.from("ai_workspaces").upsert({
       user_id: user.id, kind: storedKind, source: values.source || "", result: values.result || "",
+      reasoning: values.reasoning || "",
       language: values.language || (storedKind === "solution" ? "C++17" : "zh-CN"), history,
     }, { onConflict: "user_id,kind" });
     if (error) throw friendlyError(error);
@@ -342,7 +359,69 @@ export const cloudApi = {
       const { error } = await client.from("submissions").insert(rows.slice(index, index + 500));
       if (error) throw friendlyError(error);
     }
-    return { synced: rows.length, dashboard: dashboardFrom(solvedRows(rows)) };
+    const { data: allRows, error: allRowsError } = await client.from("submissions").select("*").eq("user_id", user.id).order("submitted_at");
+    if (allRowsError) throw friendlyError(allRowsError);
+    return { synced: rows.length, dashboard: dashboardFrom(solvedRows(allRows)) };
+  },
+
+  async syncAtCoder() {
+    const client = requireSupabase(); const user = await authUser(); const profile = await profileFor(user);
+    if (!profile.atcoder_handle) throw new Error("请先绑定 AtCoder ID");
+    const start = Math.floor(Date.now() / 1000) - 183 * 24 * 60 * 60;
+    let cursor = start; const submissions = [];
+    for (let pageIndex = 0; pageIndex < 20; pageIndex += 1) {
+      const endpoint = "https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?user=" + encodeURIComponent(profile.atcoder_handle) + "&from_second=" + cursor;
+      const response = await fetch(endpoint);
+      if (!response.ok) throw new Error("AtCoder 数据同步失败（" + response.status + "）");
+      const page = await response.json().catch(() => null);
+      if (!Array.isArray(page)) throw new Error("AtCoder 返回了无法识别的数据");
+      submissions.push(...page);
+      if (page.length < 500) break;
+      cursor = Math.max(...page.map((item) => Number(item.epoch_second) || cursor)) + 1;
+      await new Promise((resolve) => window.setTimeout(resolve, 1100));
+    }
+    const unique = new Map();
+    submissions.forEach((submission) => {
+      if (submission.result !== "AC" || !submission.problem_id) return;
+      const row = {
+        user_id: user.id, problem_key: submission.problem_id, platform: "atcoder",
+        problem_name: submission.problem_id, verdict: "AC", rating: null, tags: [],
+        language: submission.language || null,
+        submitted_at: new Date(Number(submission.epoch_second) * 1000).toISOString(),
+      };
+      if (!unique.has(row.problem_key) || unique.get(row.problem_key).submitted_at > row.submitted_at) unique.set(row.problem_key, row);
+    });
+    const { error: deleteError } = await client.from("submissions").delete().eq("user_id", user.id).eq("platform", "atcoder");
+    if (deleteError) throw friendlyError(deleteError);
+    const rows = [...unique.values()];
+    for (let index = 0; index < rows.length; index += 500) {
+      const { error } = await client.from("submissions").insert(rows.slice(index, index + 500));
+      if (error) throw friendlyError(error);
+    }
+    const { data: allRows, error: allRowsError } = await client.from("submissions").select("*").eq("user_id", user.id).order("submitted_at");
+    if (allRowsError) throw friendlyError(allRowsError);
+    return { synced: rows.length, dashboard: dashboardFrom(solvedRows(allRows)) };
+  },
+
+  async addManualSubmission(body) {
+    const client = requireSupabase(); const user = await authUser();
+    const platform = ["luogu", "pta", "nowcoder"].includes(body.platform) ? body.platform : "custom";
+    const problemKey = String(body.problem_key || "").trim();
+    if (!problemKey) throw new Error("请输入题号或题目名称");
+    const { error } = await client.from("submissions").upsert({
+      user_id: user.id,
+      platform,
+      problem_key: problemKey,
+      problem_name: String(body.problem_name || problemKey).trim(),
+      verdict: "AC",
+      rating: null,
+      tags: [],
+      submitted_at: new Date().toISOString(),
+    }, { onConflict: "user_id,platform,problem_key" });
+    if (error) throw friendlyError(error);
+    const { data: allRows, error: allRowsError } = await client.from("submissions").select("*").eq("user_id", user.id).order("submitted_at");
+    if (allRowsError) throw friendlyError(allRowsError);
+    return { dashboard: dashboardFrom(solvedRows(allRows)) };
   },
 
   async weekly(weekStart = "") {
@@ -379,12 +458,13 @@ export const cloudApi = {
         friend_count: friendTotals.length, friend_average: friendAverage, friend_gap: friendAverage === null ? null : Math.round((current.total - friendAverage) * 10) / 10,
       },
       ai_summary: saved?.summary?.text || "",
+      ai_reasoning: saved?.summary?.reasoning || "",
     };
   },
 
-  async saveWeeklySummary(weekStart, text) {
+  async saveWeeklySummary(weekStart, text, reasoning = "") {
     const user = await authUser();
-    const { error } = await requireSupabase().from("weekly_summaries").upsert({ user_id: user.id, week_start: weekStart, summary: { text } }, { onConflict: "user_id,week_start" });
+    const { error } = await requireSupabase().from("weekly_summaries").upsert({ user_id: user.id, week_start: weekStart, summary: { text, reasoning } }, { onConflict: "user_id,week_start" });
     if (error) throw friendlyError(error);
   },
 
