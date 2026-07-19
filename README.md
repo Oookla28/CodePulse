@@ -76,7 +76,9 @@ npm run build
 - 旧浏览器账号首次使用同名云账号登录时，会导入自己的模板、收藏、CF 提交、周报、AI 工作区和日志；不会导入旧密码、好友关系或 DeepSeek Key。
 - DeepSeek API Key 只保存在当前设备，不上传 Supabase。
 - Codeforces 使用官方公开 API 同步；AtCoder 使用 AtCoder Problems 的社区 API 同步最近 26 周 AC 记录。
-- 洛谷、PTA 与牛客保存账号并跳转平台页面，可手动记录 AC；不会抓取登录态、Cookie 或非公开提交数据。
+- 洛谷个人主页跳转使用数字 UID（也可粘贴完整个人主页链接），避免将用户名误拼进 /user/ 地址。
+- PTA 邀请码是加入受邀题集时的可选入口；不填写邀请码也可以直接绑定账号并进入 PTA。
+- 洛谷、PTA 与牛客可手动记录 AC；不会抓取登录态、Cookie 或非公开提交数据。
 
 ## 创建体验账号
 

@@ -23,10 +23,11 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState({ type: "", text: "" });
   const [manualRecord, setManualRecord] = useState({ platform: "luogu", problem_key: "" });
+  const [ptaInviteCode, setPtaInviteCode] = useState("");
 
   useEffect(() => { api.dashboard().then(setData).catch((err) => setStatus({ type: "error", text: err.message })).finally(() => setLoading(false)); }, []);
-  const saveBindings = async () => {
-    const updated = await api.updateBindings(handles); setUser(updated); return updated;
+  const saveBindings = async (nextHandles = handles) => {
+    const updated = await api.updateBindings(nextHandles); setUser(updated); return updated;
   };
   const bindAndSyncCF = async () => {
     setBusy(true); setStatus({ type: "", text: "" });
@@ -52,9 +53,35 @@ export default function Dashboard() {
     setBusy(true); setStatus({ type: "", text: "" });
     try {
       if (!handles[key]?.trim()) throw new Error("请输入" + label + "账号");
+      window.open(url, "_blank", "noopener,noreferrer");
       await saveBindings();
       setStatus({ type: "success", text: label + "账号已保存" });
-      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (err) { setStatus({ type: "error", text: err.message }); }
+    finally { setBusy(false); }
+  };
+  const openLuogu = async () => {
+    setBusy(true); setStatus({ type: "", text: "" });
+    try {
+      const raw = handles.luogu_handle.trim();
+      const uid = /^\d+$/.test(raw) ? raw : raw.match(/luogu\.com\.cn\/user\/(\d+)/i)?.[1];
+      if (!uid) throw new Error("洛谷个人主页需要数字 UID；也可以直接粘贴完整个人主页链接");
+      const nextHandles = { ...handles, luogu_handle: uid };
+      setHandles(nextHandles);
+      window.open("https://www.luogu.com.cn/user/" + uid, "_blank", "noopener,noreferrer");
+      await saveBindings(nextHandles);
+      setStatus({ type: "success", text: "洛谷 UID 已保存并打开个人主页" });
+    } catch (err) { setStatus({ type: "error", text: err.message }); }
+    finally { setBusy(false); }
+  };
+  const openPta = async () => {
+    setBusy(true); setStatus({ type: "", text: "" });
+    try {
+      const inviteCode = ptaInviteCode.trim();
+      const copyPromise = inviteCode ? navigator.clipboard.writeText(inviteCode) : Promise.resolve();
+      window.open("https://pintia.cn/", "_blank", "noopener,noreferrer");
+      await copyPromise;
+      if (handles.pta_handle.trim()) await saveBindings();
+      setStatus({ type: "success", text: inviteCode ? "邀请码已复制；请在 PTA 需要时粘贴" : "已直接打开 PTA；邀请码不是必填项" });
     } catch (err) { setStatus({ type: "error", text: err.message }); }
     finally { setBusy(false); }
   };
@@ -83,9 +110,14 @@ export default function Dashboard() {
         <div className="binding-controls platform-binding-controls">
           <div><input value={handles.cf_handle} onChange={(e) => setHandles({ ...handles, cf_handle: e.target.value })} placeholder="Codeforces Handle" /><button onClick={bindAndSyncCF} disabled={busy}>绑定并同步 <ArrowUpRight size={14} /></button></div>
           <div><input value={handles.atcoder_handle} onChange={(e) => setHandles({ ...handles, atcoder_handle: e.target.value })} placeholder="AtCoder ID" /><button onClick={bindAndSyncAtCoder} disabled={busy}>绑定并同步 <ArrowUpRight size={14} /></button></div>
-          <div><input value={handles.luogu_handle} onChange={(e) => setHandles({ ...handles, luogu_handle: e.target.value })} placeholder="洛谷 UID" /><button onClick={() => bindAndOpen("luogu_handle", "洛谷", "https://www.luogu.com.cn/user/" + encodeURIComponent(handles.luogu_handle))} disabled={busy}>绑定并前往 <ArrowUpRight size={14} /></button></div>
-          <div><input value={handles.pta_handle} onChange={(e) => setHandles({ ...handles, pta_handle: e.target.value })} placeholder="PTA 账号" /><button onClick={() => bindAndOpen("pta_handle", "PTA", "https://pintia.cn/home/account")} disabled={busy}>绑定并前往 <ArrowUpRight size={14} /></button></div>
+          <div><input value={handles.luogu_handle} onChange={(e) => setHandles({ ...handles, luogu_handle: e.target.value })} placeholder="洛谷数字 UID 或个人主页链接" /><button onClick={openLuogu} disabled={busy}>打开个人主页 <ArrowUpRight size={14} /></button></div>
+          <div><input value={handles.pta_handle} onChange={(e) => setHandles({ ...handles, pta_handle: e.target.value })} placeholder="PTA 账号" /><button onClick={() => bindAndOpen("pta_handle", "PTA", "https://pintia.cn/")} disabled={busy}>绑定并前往 <ArrowUpRight size={14} /></button></div>
           <div><input value={handles.nowcoder_handle} onChange={(e) => setHandles({ ...handles, nowcoder_handle: e.target.value })} placeholder="牛客账号" /><button onClick={() => bindAndOpen("nowcoder_handle", "牛客", "https://ac.nowcoder.com/")} disabled={busy}>绑定并前往 <ArrowUpRight size={14} /></button></div>
+        </div>
+        <div className="pta-invite-row">
+          <div><b>PTA 邀请码（可选）</b><span>仅在加入受邀题集时填写；不使用邀请码也可以直接进入 PTA。</span></div>
+          <input value={ptaInviteCode} onChange={(event) => setPtaInviteCode(event.target.value)} placeholder="可选：输入邀请码" />
+          <button type="button" onClick={openPta} disabled={busy}>{ptaInviteCode.trim() ? "复制邀请码并进入" : "不使用邀请码，直接进入"}<ArrowUpRight size={14} /></button>
         </div>
         <form className="manual-record" onSubmit={addManualRecord}>
           <div><b>手动记录 AC</b><span>用于洛谷、PTA、牛客等无法公开同步的平台</span></div>

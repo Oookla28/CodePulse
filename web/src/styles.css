@@ -203,6 +203,12 @@ a { color: inherit; }
 .platform-binding-controls { width: min(820px, 100%); display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); }
 .platform-binding-controls > div, .platform-binding-controls input { width: 100%; min-width: 0; }
 .platform-binding-controls button { flex: 0 0 auto; white-space: nowrap; }
+.pta-invite-row { width: min(820px, 100%); padding: 10px 12px; display: grid; grid-template-columns: minmax(220px, 1fr) minmax(150px, 220px) auto; align-items: center; gap: 9px; border: 1px solid #dfecef; border-radius: 9px; background: #f8fcfd; }
+.pta-invite-row > div { display: flex; flex-direction: column; gap: 2px; }
+.pta-invite-row b { color: var(--text-2); font-size: 10px; }
+.pta-invite-row span { color: var(--text-3); font-size: 8.5px; line-height: 1.5; }
+.pta-invite-row input { min-width: 0; height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; outline: 0; color: var(--text-2); background: white; font-size: 9.5px; }
+.pta-invite-row button { height: 34px; padding: 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid #cfe5ed; border-radius: 8px; color: var(--sky); background: white; font-size: 9.5px; white-space: nowrap; }
 .platform-counts { margin: -2px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .platform-counts span { padding: 4px 7px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 7px; color: var(--text-3); background: #fafcfc; font-size: 8.5px; }
 .platform-counts b { color: var(--text-2); font: 600 9px "Cascadia Code", Consolas, monospace; }
@@ -327,7 +333,7 @@ a { color: inherit; }
   .page { padding: 24px 15px 36px; }.page-header { margin-bottom: 20px; }.page-header h1 { font-size: 21px; }.page-header > .secondary-button, .status-chip { display: none; }
   .template-layout { display: block; }.template-browser { position: relative; width: 100%; height: 47vh; border: 0; border-bottom: 1px solid var(--line); }.code-viewer { min-height: 53vh; }.code-header { padding: 0 15px; }.code-area { padding: 20px 16px; }
   .binding-controls, .metric-grid, .weekly-summary, .recommendations { grid-template-columns: 1fr; }.binding-controls > div { width: 100%; }.metric-grid { gap: 8px; }.weekly-summary article { padding: 13px; }
-  .manual-record { grid-template-columns: 1fr; }.manual-record button { justify-content: center; }
+  .manual-record, .pta-invite-row { grid-template-columns: 1fr; }.manual-record button { justify-content: center; }
   .week-switcher { margin-top: 0; }.coach-empty { align-items: flex-start; flex-direction: column; }
   .translation-foot { display: none; }.translation-workspace { border-radius: 11px; }
   .template-form-grid { grid-template-columns: 1fr; gap: 0; }

@@ -163,8 +163,9 @@ export default function SettingsModalCloud({ onClose }) {
       {tab === "bindings" && <div className="settings-panel">
         <label className="field"><span>Codeforces Handle</span><input value={bindings.cf_handle} onChange={(event) => setBindings({ ...bindings, cf_handle: event.target.value })} placeholder="例如 tourist" /></label>
         <label className="field"><span>AtCoder ID</span><input value={bindings.atcoder_handle} onChange={(event) => setBindings({ ...bindings, atcoder_handle: event.target.value })} placeholder="例如 chokudai" /></label>
-        <label className="field"><span>洛谷 UID</span><input value={bindings.luogu_handle} onChange={(event) => setBindings({ ...bindings, luogu_handle: event.target.value })} placeholder="数字 UID" /></label>
+        <label className="field"><span>洛谷 UID</span><input value={bindings.luogu_handle} onChange={(event) => setBindings({ ...bindings, luogu_handle: event.target.value })} placeholder="数字 UID，不是用户名" /></label>
         <label className="field"><span>PTA 账号</span><input value={bindings.pta_handle} onChange={(event) => setBindings({ ...bindings, pta_handle: event.target.value })} placeholder="邮箱或平台昵称" /></label>
+        <p className="security-note">PTA 邀请码仅用于加入受邀题集，是可选入口；不填写邀请码也可以直接使用 PTA。</p>
         <label className="field"><span>牛客账号</span><input value={bindings.nowcoder_handle} onChange={(event) => setBindings({ ...bindings, nowcoder_handle: event.target.value })} placeholder="用户名或个人主页 ID" /></label>
         <button className="primary-button" onClick={saveBindings} disabled={busy}><Save size={15} />保存并同步</button>
       </div>}
